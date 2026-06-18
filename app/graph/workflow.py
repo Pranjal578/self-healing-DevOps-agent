@@ -155,6 +155,50 @@ def route_after_hitl(
     return "notify_rejected_node"
 
 
+# ── Checkpointer Factory ─────────────────────────────────────────────────────
+
+
+def _build_checkpointer():
+    """
+    Return the best available LangGraph checkpointer.
+
+    Priority:
+      1. RedisSaver (langgraph-checkpoint-redis) — if REDIS_URL is set and
+         the package is installed.  Checkpoints survive server restarts.
+      2. MemorySaver — silent fallback for local development (checkpoints
+         are lost on restart).
+    """
+    import os
+
+    redis_url = os.getenv("REDIS_URL", "").strip()
+    if redis_url:
+        try:
+            from langgraph.checkpoint.redis import RedisSaver  # noqa: PLC0415
+            import redis as redis_lib  # noqa: PLC0415
+
+            conn = redis_lib.from_url(redis_url, socket_connect_timeout=2)
+            conn.ping()  # Fail fast if Redis is unreachable
+            checkpointer = RedisSaver(conn)
+            logger.info(
+                "[graph] LangGraph checkpointer: Redis (%s).",
+                redis_url.split("@")[-1],
+            )
+            return checkpointer
+        except ImportError:
+            logger.warning(
+                "[graph] langgraph-checkpoint-redis not installed — "
+                "run: pip install langgraph-checkpoint-redis"
+            )
+        except Exception as exc:
+            logger.warning(
+                "[graph] Redis checkpointer unavailable (%s) — falling back.", exc
+            )
+
+    checkpointer = MemorySaver()
+    logger.info("[graph] LangGraph checkpointer: MemorySaver (non-persistent).")
+    return checkpointer
+
+
 # ── Graph Assembly ────────────────────────────────────────────────────────────
 
 
@@ -186,9 +230,7 @@ def build_graph() -> StateGraph:
     builder.add_edge("notify_success_node", END)
     builder.add_edge("notify_rejected_node", END)
 
-    # Checkpointer — swap MemorySaver for AsyncRedisSaver at scale
-    checkpointer = MemorySaver()
-    return builder.compile(checkpointer=checkpointer)
+    return builder.compile(checkpointer=_build_checkpointer())
 
 
 # ── Singleton Graph Instance ──────────────────────────────────────────────────

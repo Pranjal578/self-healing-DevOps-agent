@@ -38,6 +38,9 @@ spec:
               value: "INFO"
             - name: CHROMA_PERSIST_DIR
               value: "/data/knowledge_base"
+            # Redis sidecar runs in the same pod → use localhost
+            - name: REDIS_URL
+              value: "redis://localhost:6379/0"
           resources:
             requests:
               cpu: "100m"
@@ -62,10 +65,39 @@ spec:
           volumeMounts:
             - name: chroma-data
               mountPath: /data/knowledge_base
+
+        # ── Redis sidecar ─────────────────────────────────────────────────────
+        # Shares the pod network — agent connects via localhost:6379.
+        # Note: for HA / multi-replica deployments, replace this sidecar
+        # with a dedicated Redis StatefulSet + Service.
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+              name: redis
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+          args: ["redis-server", "--appendonly", "yes", "--dir", "/data"]
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
       volumes:
         - name: chroma-data
           persistentVolumeClaim:
             claimName: chroma-pvc
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: redis-pvc
 
 ---
 apiVersion: v1
@@ -98,6 +130,20 @@ spec:
   resources:
     requests:
       storage: 1Gi
+
+---
+# PersistentVolumeClaim for Redis sidecar
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 512Mi
 
 ---
 # Secret template — populate with actual values before applying

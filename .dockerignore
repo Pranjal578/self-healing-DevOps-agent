@@ -1,0 +1,36 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Secrets — never bake these into the image
+.env
+*.env
+
+# Version control
+.git/
+.gitignore
+
+# Local data (ChromaDB is mounted as a volume in K8s)
+data/
+
+# Tests (not needed at runtime)
+tests/
+
+# IDE and OS artefacts
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Build artefacts
+*.egg-info/
+dist/
+build/

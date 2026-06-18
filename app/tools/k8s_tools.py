@@ -86,8 +86,8 @@ def get_pod_logs(pod_name: str, namespace: str = "default", since_seconds: int =
         )
         logger.info("Fetched logs for pod %s/%s (%d chars)", namespace, pod_name, len(logs))
         return logs or "(no log output in the requested window)"
-    except ApiException as exc:
-        err = f"K8s API error fetching logs for {namespace}/{pod_name}: {exc.status} {exc.reason}"
+    except Exception as exc:
+        err = f"K8s API error fetching logs for {namespace}/{pod_name}: {exc}"
         logger.error(err)
         return err
 
@@ -114,8 +114,8 @@ def restart_pod(pod_name: str, namespace: str = "default") -> str:
         msg = f"Pod {namespace}/{pod_name} deleted — controller will recreate it."
         logger.info(msg)
         return msg
-    except ApiException as exc:
-        err = f"K8s API error restarting pod {namespace}/{pod_name}: {exc.status} {exc.reason}"
+    except Exception as exc:
+        err = f"K8s API error restarting pod {namespace}/{pod_name}: {exc}"
         logger.error(err)
         return err
 
@@ -147,10 +147,10 @@ def scale_deployment(
         msg = f"Deployment {namespace}/{deployment_name} scaled to {replicas} replicas."
         logger.info(msg)
         return msg
-    except ApiException as exc:
+    except Exception as exc:
         err = (
             f"K8s API error scaling deployment {namespace}/{deployment_name}: "
-            f"{exc.status} {exc.reason}"
+            f"{exc}"
         )
         logger.error(err)
         return err
@@ -176,8 +176,8 @@ def get_pod_status(pod_name: str, namespace: str = "default") -> str:
             f"{c.type}={c.status}" for c in (pod.status.conditions or [])
         ]
         return f"Pod {namespace}/{pod_name} — phase={phase}, conditions=[{', '.join(conditions)}]"
-    except ApiException as exc:
-        err = f"K8s API error reading pod {namespace}/{pod_name}: {exc.status} {exc.reason}"
+    except Exception as exc:
+        err = f"K8s API error reading pod {namespace}/{pod_name}: {exc}"
         logger.error(err)
         return err
 
