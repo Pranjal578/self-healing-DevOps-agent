@@ -1,0 +1,24 @@
+{
+  "id": 98765432,
+  "title": "[Triggered] Pod OOMKilled in production namespace",
+  "type": "metric alert",
+  "priority": 1,
+  "alert_transition": "Triggered",
+  "alert_type": "error",
+  "tags": [
+    "pod:api-service-6c8b4d-zp9mn",
+    "namespace:production",
+    "kube_deployment:api-service",
+    "reason:OOMKilled",
+    "env:prod",
+    "team:platform"
+  ],
+  "body": "Container api-service was OOMKilled. Memory limit 512Mi exceeded.",
+  "last_updated": "1705315800",
+  "metric": "kubernetes.memory.usage",
+  "scopes": ["pod:api-service-6c8b4d-zp9mn"],
+  "org_id": 123456,
+  "org_name": "Acme Corp",
+  "monitor_id": 98765432,
+  "monitor_name": "Kubernetes Pod OOMKilled"
+}

@@ -1,0 +1,40 @@
+{
+  "version": "4",
+  "groupLabels": {
+    "alertname": "PodCrashLooping"
+  },
+  "commonLabels": {
+    "alertname": "PodCrashLooping",
+    "severity": "critical",
+    "namespace": "production",
+    "pod": "my-app-7d9f8b-xk2pq",
+    "reason": "CrashLoopBackOff",
+    "deployment": "my-app"
+  },
+  "commonAnnotations": {
+    "summary": "Pod my-app-7d9f8b-xk2pq is crash-looping in namespace production",
+    "description": "Pod my-app-7d9f8b-xk2pq has been restarting repeatedly for the last 5 minutes."
+  },
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "PodCrashLooping",
+        "severity": "critical",
+        "namespace": "production",
+        "pod": "my-app-7d9f8b-xk2pq",
+        "reason": "CrashLoopBackOff",
+        "deployment": "my-app"
+      },
+      "annotations": {
+        "summary": "Pod my-app-7d9f8b-xk2pq is crash-looping",
+        "description": "The pod has restarted 8 times in the last 5 minutes."
+      },
+      "startsAt": "2024-01-15T10:30:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus:9090/graph?g0.expr=kube_pod_container_status_restarts_total"
+    }
+  ],
+  "receiver": "self-healing-agent",
+  "externalURL": "http://alertmanager:9093"
+}

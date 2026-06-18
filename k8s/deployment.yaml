@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: self-healing-agent
+  namespace: default
+  labels:
+    app: self-healing-agent
+    version: "1.0.0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: self-healing-agent
+  template:
+    metadata:
+      labels:
+        app: self-healing-agent
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/health"
+    spec:
+      serviceAccountName: healing-agent
+      containers:
+        - name: agent
+          image: your-registry/self-healing-agent:latest  # Replace with your image
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          # All secrets injected from a K8s Secret (never hardcoded)
+          envFrom:
+            - secretRef:
+                name: healing-agent-secrets
+          env:
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: CHROMA_PERSIST_DIR
+              value: "/data/knowledge_base"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: chroma-data
+              mountPath: /data/knowledge_base
+      volumes:
+        - name: chroma-data
+          persistentVolumeClaim:
+            claimName: chroma-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: self-healing-agent
+  namespace: default
+  labels:
+    app: self-healing-agent
+spec:
+  selector:
+    app: self-healing-agent
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# PersistentVolumeClaim for ChromaDB vector store
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chroma-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+# Secret template — populate with actual values before applying
+# kubectl create secret generic healing-agent-secrets \
+#   --from-literal=OPENAI_API_KEY=sk-... \
+#   --from-literal=SLACK_BOT_TOKEN=xoxb-... \
+#   --from-literal=SLACK_CHANNEL_ID=C0XXXXXXXXX \
+#   --from-literal=API_BASE_URL=https://your-agent.example.com
+apiVersion: v1
+kind: Secret
+metadata:
+  name: healing-agent-secrets
+  namespace: default
+type: Opaque
+stringData:
+  LLM_PROVIDER: "openai"
+  OPENAI_API_KEY: "REPLACE_ME"
+  OPENAI_MODEL: "gpt-4o"
+  SLACK_BOT_TOKEN: "REPLACE_ME"
+  SLACK_CHANNEL_ID: "REPLACE_ME"
+  API_BASE_URL: "REPLACE_ME"
+  LANGCHAIN_TRACING_V2: "true"
+  LANGCHAIN_API_KEY: "REPLACE_ME"
+  LANGCHAIN_PROJECT: "self-healing-devops-agent"
